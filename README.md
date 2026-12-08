@@ -4,4 +4,6 @@ Kamera web ringkas tanpa iklan: foto langsung dicap peta kecil, judul, catatan k
 
 Buka: https://anakwirayuda-eng.github.io/geotag-spj/
 
+Tombol orientasi (kanan atas): **A** Otomatis (ikut kemiringan HP, walau rotasi layar terkunci), **P** Potret, **L** Lanskap. Cap selalu tegak di bawah foto.
+
 Foto hanya tersimpan di perangkat pengguna. Alamat dari Nominatim dan peta dari OpenStreetMap (© OpenStreetMap contributors).
