@@ -22,9 +22,9 @@
 html,body{height:100%;margin:0;background:#000;color:#fff;font:15px/1.4 system-ui,-apple-system,Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
-#app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #top{display:flex;align-items:center;gap:8px;padding:10px 12px}
-.chip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;background:var(--glass);font-size:14px;font-weight:600;white-space:nowrap}
+.chip{color:#fff;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;background:var(--glass);font-size:14px;font-weight:600;white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);flex:none}
 .chip.ok .dot{background:var(--ok)}.chip.warn .dot{background:var(--warn);animation:pulse 1.2s infinite}
 .chip.bad .dot{animation:pulse 1.2s infinite}
@@ -36,6 +36,8 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 #view{position:relative;overflow:hidden;background:#000}
 #v{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #v.mirror{transform:scaleX(-1)}
+#guide{position:absolute;pointer-events:none;border-top:1.5px dashed rgba(255,216,74,.85);background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.38))}
+#guide span{position:absolute;right:8px;top:4px;font-size:11px;color:var(--acc);text-shadow:0 1px 2px #000}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.go{animation:fl .35s ease-out}
 @keyframes fl{0%{opacity:.85}100%{opacity:0}}
@@ -65,7 +67,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 #flip svg{width:26px;height:26px}
 .sheet{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.55)}
 .sheet[hidden]{display:none}
-.pane{background:#161618;border-radius:18px 18px 0 0;max-height:92dvh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto}
+.pane{background:#161618;border-radius:18px 18px 0 0;max-height:92vh;max-height:92dvh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto}
 .ph2{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .ph2 h2{margin:0;font-size:20px;flex:1}
 .fld{display:grid;gap:6px;margin:0 0 14px}
@@ -96,13 +98,14 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 <body>
 <div id="app">
   <div id="top">
-    <div class="chip bad" id="gps"><span class="dot"></span><span id="gpsT">Mencari GPS…</span></div>
+    <button class="chip bad" id="gps" aria-label="Status GPS, ketuk untuk mencoba lagi"><span class="dot"></span><span id="gpsT">Mencari GPS…</span></button>
     <div class="sp"></div>
     <button class="ib" id="torch" hidden aria-label="Lampu kilat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
     <button class="ib" id="setB" aria-label="Pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   </div>
   <div id="view">
     <video id="v" playsinline muted autoplay></video>
+    <div id="guide" hidden><span>area cap</span></div>
     <div id="flash"></div>
     <div id="camerr" hidden>
       <div id="camMsg">Kamera belum bisa dibuka.</div>
@@ -138,7 +141,8 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
     <label class="tg" id="hiRow" hidden><div>Resolusi penuh<small>Lebih tajam, tetapi rana lebih lambat</small></div><input type="checkbox" id="fHi"></label>
     <div class="row" style="margin-top:12px"><button class="btn" id="inst" hidden>Pasang di layar utama</button></div>
     <p class="note" id="iosTip" hidden>Di iPhone: ketuk Bagikan → “Tambahkan ke Layar Utama” agar terbuka seperti aplikasi.</p>
-    <p class="note">Foto hanya tersimpan di HP Anda. Koordinat dikirim ke OpenStreetMap (Nominatim) untuk mencari alamat dan peta. Waktu memakai jam HP; zona WIB/WITA/WIT mengikuti pengaturan HP. GPS dan waktu juga ditulis di metadata EXIF foto.</p>
+    <p class="note">Di iPhone, simpan foto lewat <b>Bagikan → Simpan Gambar</b> (unduhan otomatis masuk ke app Files).</p>
+    <p class="note">Foto hanya tersimpan di HP Anda. Koordinat dikirim ke OpenStreetMap (Nominatim) untuk mencari alamat dan peta. Waktu memakai jam HP; zona WIB/WITA/WIT mengikuti pengaturan HP. GPS dan waktu juga ditulis di metadata EXIF foto. Peta & alamat © <a href="https://www.openstreetmap.org/copyright" style="color:#ccc">kontributor OpenStreetMap</a>.</p>
   </div>
 </div>
 
@@ -169,9 +173,21 @@ const Z = 16;
 const p2 = n => String(n).padStart(2, '0');
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem('gs_' + k)); return v ?? d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem('gs_' + k, JSON.stringify(v)); } catch (e) {} };
-const cfg = Object.assign({ title: '', note: '', showMap: true, autoSave: true, hiRes: false }, load('cfg', {}));
-const S = { pos: null, addr: '', place: '', geoAt: null, geoTry: 0, geoBusy: false, map: null, mapBusy: false,
-  stream: null, ic: null, facing: 'environment', torch: false, busy: false, photos: [] };
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+const DEF = { title: '', note: '', showMap: true, autoSave: !IOS, hiRes: false, day: '' };
+const cfg = Object.assign({}, DEF);
+{ const raw = load('cfg', {}); if (raw && typeof raw === 'object') for (const k in DEF) if (typeof raw[k] === typeof DEF[k]) cfg[k] = raw[k]; }
+cfg.title = cfg.title.slice(0, 80); cfg.note = cfg.note.slice(0, 120);
+// Judul & catatan berlaku untuk satu hari saja, supaya kegiatan kemarin tidak tercetak di foto hari ini.
+let clearedOld = false;
+if ((cfg.title || cfg.note) && cfg.day !== today()) { cfg.title = ''; cfg.note = ''; clearedOld = true; }
+cfg.day = today(); store('cfg', cfg);
+const S = { pos: null, addr: '', place: '', geoAt: null, geoTry: 0, geoBusy: false, geoWait: 0, map: null, mapBusy: false, tiles: new Map(),
+  stream: null, ic: null, facing: 'environment', torch: false, busy: false, photos: [], mem: [], camSeq: 0, lastName: '', lastId: 0 };
+const ADDR_OK_M = 100;   // alamat/nama tempat hanya dipakai bila dicari ≤100 m dari titik foto
+const STALE_MS = 30000;  // fix GPS lebih tua dari ini dianggap usang
+const addrFor = p => (S.geoAt && p && dist(S.geoAt, p) <= ADDR_OK_M) ? { addr: S.addr, place: S.place } : { addr: '', place: '' };
 
 /* ---------- waktu ---------- */
 function tz(d) {
@@ -195,20 +211,39 @@ const dist = (a, b) => { const R = 6371e3, r = Math.PI / 180, dl = (b.lat - a.la
   const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 
 /* ---------- GPS ---------- */
+let gpsDenied = false, watchId = null;
 function setGps(cls, text) { const c = $('#gps'); c.className = 'chip ' + cls; $('#gpsT').textContent = text; }
+function onFix(p) {
+  const c = p.coords;
+  // jam fix dari perangkat bisa aneh; pakai waktu terima bila selisihnya besar
+  const t = Math.abs(Date.now() - p.timestamp) > 60000 ? Date.now() : p.timestamp;
+  S.pos = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, t };
+  gpsDenied = false; updateGpsChip(); renderInfo(); geocode(); loadMap();
+}
+function updateGpsChip() {
+  if (gpsDenied) { setGps('bad', 'Izin lokasi ditolak — ketuk'); return; }
+  const p = S.pos;
+  if (!p) { setGps('bad', 'Mencari GPS…'); return; }
+  const age = Date.now() - p.t, a = Math.round(p.acc);
+  if (age > STALE_MS) setGps('bad', `GPS usang ${Math.round(age / 1000)} dtk`);
+  else if (a > 25) setGps('warn', `GPS lemah ±${a} m`);
+  else setGps('ok', `GPS ±${a} m`);
+}
 function startGps() {
   if (!('geolocation' in navigator)) { setGps('bad', 'GPS tidak didukung'); return; }
-  navigator.geolocation.watchPosition(p => {
-    const c = p.coords;
-    S.pos = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, t: p.timestamp };
-    const a = Math.round(c.accuracy);
-    setGps(a <= 25 ? 'ok' : 'warn', a <= 25 ? `GPS ±${a} m` : `GPS lemah ±${a} m`);
-    renderInfo(); geocode(); loadMap();
-  }, e => {
-    if (e.code === 1) setGps('bad', 'Izin lokasi ditolak');
-    else if (!S.pos) setGps('bad', 'Mencari GPS…');
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(onFix, e => {
+    if (e.code === 1) { gpsDenied = true; updateGpsChip(); }
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
 }
+// Minta posisi baru (dipakai saat posisi usang, mis. HP diam lama sehingga watch tidak mengirim update)
+function freshFix(ms = 8000) {
+  return new Promise(res => {
+    if (!('geolocation' in navigator)) return res(false);
+    navigator.geolocation.getCurrentPosition(p => { onFix(p); res(true); }, () => res(false), { enableHighAccuracy: true, maximumAge: 0, timeout: ms });
+  });
+}
+setInterval(() => { updateGpsChip(); if (S.pos && Date.now() - S.pos.t > STALE_MS && !S.refreshing && !document.hidden) { S.refreshing = true; freshFix().finally(() => { S.refreshing = false; }); } }, 1000);
 
 /* ---------- alamat (Nominatim) ---------- */
 function fmtAddr(j) {
@@ -220,46 +255,71 @@ function fmtAddr(j) {
   for (const x of parts) if (x && !out.includes(x)) out.push(x);
   return out.join(', ') || j.display_name || '';
 }
+// Cache alamat per kotak ~11 m (4 desimal), sesuai kebijakan Nominatim agar tidak bertanya ulang.
+const gKey = p => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+const gCache = load('geo', {});
+function gPut(k, v) { gCache[k] = v; const ks = Object.keys(gCache); if (ks.length > 300) for (const x of ks.slice(0, ks.length - 300)) delete gCache[x]; store('geo', gCache); }
+let geoTimer = null;
 async function geocode() {
   const p = S.pos;
-  if (!p || S.geoBusy || (S.geoAt && dist(S.geoAt, p) < 40) || Date.now() - S.geoTry < 5000) return;
+  if (!p || S.geoBusy || document.hidden || (S.geoAt && dist(S.geoAt, p) < 25)) return;
+  const k = gKey(p), hit = gCache[k];
+  if (hit) { S.addr = hit.a; S.place = hit.n; S.geoAt = { lat: p.lat, lon: p.lon }; renderInfo(); return; }
+  const wait = Math.max(S.geoTry + 5000, S.geoWait) - Date.now();
+  if (wait > 0) { clearTimeout(geoTimer); geoTimer = setTimeout(geocode, wait + 50); return; }
   S.geoBusy = true; S.geoTry = Date.now();
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat}&lon=${p.lon}&zoom=18&addressdetails=1&accept-language=id`, { headers: { Accept: 'application/json' } });
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat.toFixed(6)}&lon=${p.lon.toFixed(6)}&zoom=18&addressdetails=1&accept-language=id`, { headers: { Accept: 'application/json' } });
+    if (r.status === 429 || r.status >= 500) { S.geoWait = Date.now() + 60000; throw new Error(r.status); }
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     const a = j.address || {};
-    S.addr = fmtAddr(j);
-    S.place = j.name || a.amenity || a.building || a.shop || a.office || a.road || a.village || a.suburb || '';
-    S.geoAt = { lat: p.lat, lon: p.lon };
-  } catch (e) { if (!S.addr) S.addr = ''; }
-  finally { S.geoBusy = false; renderInfo(); }
+    const addr = fmtAddr(j), place = j.name || a.amenity || a.building || a.shop || a.office || a.road || a.village || a.suburb || '';
+    gPut(k, { a: addr, n: place });
+    // simpan sebagai alamat untuk titik yang DITANYAKAN; addrFor() menolak bila foto diambil >100 m dari titik ini
+    S.addr = addr; S.place = place; S.geoAt = { lat: p.lat, lon: p.lon };
+  } catch (e) { if (S.geoWait < Date.now()) S.geoWait = Date.now() + 15000; /* addrFor() tidak akan memakai alamat yang jauh */ }
+  finally {
+    S.geoBusy = false; renderInfo();
+    if (S.pos && (!S.geoAt || dist(S.geoAt, S.pos) >= 25)) { clearTimeout(geoTimer); geoTimer = setTimeout(geocode, 5100); }
+  }
 }
 
 /* ---------- peta (ubin OSM) ---------- */
 function tileXY(lat, lon) {
-  const n = 2 ** Z, r = lat * Math.PI / 180;
+  const n = 2 ** Z, la = Math.max(-85.0511, Math.min(85.0511, lat)), r = la * Math.PI / 180;
   return { x: (lon + 180) / 360 * n, y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n };
+}
+// Hanya 2×2 ubin yang menutupi kotak 256 px di sekitar titik; ubin disimpan di memori agar tidak diunduh ulang.
+async function tile(x, y) {
+  const n = 2 ** Z, k = `${((x % n) + n) % n}/${Math.max(0, Math.min(n - 1, y))}`;
+  if (S.tiles.has(k)) return S.tiles.get(k);
+  const r = await fetch(`https://tile.openstreetmap.org/${Z}/${k}.png`);
+  if (!r.ok) throw new Error(r.status);
+  const b = await createImageBitmap(await r.blob());
+  if (S.tiles.size > 40) S.tiles.delete(S.tiles.keys().next().value);
+  S.tiles.set(k, b); return b;
 }
 async function loadMap() {
   if (!cfg.showMap || !S.pos || S.mapBusy) return;
-  const { x, y } = tileXY(S.pos.lat, S.pos.lon), cx = Math.floor(x), cy = Math.floor(y);
-  if (S.map && S.map.cx === cx && S.map.cy === cy) { drawMini(); return; }
+  const { x, y } = tileXY(S.pos.lat, S.pos.lon), x0 = Math.floor(x - 0.5), y0 = Math.floor(y - 0.5);
+  if (S.map && S.map.x0 === x0 && S.map.y0 === y0) { drawMini(); return; }
   S.mapBusy = true;
-  const c = document.createElement('canvas'); c.width = c.height = 768;
-  const g = c.getContext('2d'); g.fillStyle = '#e9e5dc'; g.fillRect(0, 0, 768, 768);
-  let ok = 0; const jobs = [];
-  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) jobs.push((async () => {
-    try {
-      const r = await fetch(`https://tile.openstreetmap.org/${Z}/${cx + dx}/${cy + dy}.png`);
-      if (!r.ok) throw 0;
-      const b = await createImageBitmap(await r.blob());
-      g.drawImage(b, (dx + 1) * 256, (dy + 1) * 256); ok++;
-    } catch (e) {}
-  })());
-  await Promise.all(jobs);
-  if (ok >= 5) S.map = { cx, cy, c };
-  S.mapBusy = false; drawMini();
+  try {
+    const bs = await Promise.all([[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => tile(x0 + dx, y0 + dy)));
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const g = c.getContext('2d');
+    bs.forEach((b, i) => g.drawImage(b, (i % 2) * 256, (i >> 1) * 256));
+    S.map = { x0, y0, c };
+  } catch (e) { /* semua 4 ubin wajib ada; kalau gagal, foto tanpa peta */ }
+  finally {
+    S.mapBusy = false; drawMini();
+    if (S.pos) { const t = tileXY(S.pos.lat, S.pos.lon); if (!S.map || Math.floor(t.x - 0.5) !== S.map.x0 || Math.floor(t.y - 0.5) !== S.map.y0) setTimeout(loadMap, 1500); }
+  }
+}
+function rrect(g, x, y, w, h, r) {
+  if (g.roundRect) { g.roundRect(x, y, w, h, r); return; }
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 function pin(g, cx, cy, size) {
   const r = size * 0.075;
@@ -270,11 +330,11 @@ function pin(g, cx, cy, size) {
 }
 function mapThumb(size, p) {
   if (!S.map || !p) return null;
-  const { x, y } = tileXY(p.lat, p.lon), px = (x - (S.map.cx - 1)) * 256, py = (y - (S.map.cy - 1)) * 256;
-  if (px < 128 || py < 128 || px > 640 || py > 640) return null;
+  const { x, y } = tileXY(p.lat, p.lon), px = (x - S.map.x0) * 256, py = (y - S.map.y0) * 256;
+  if (px < 128 || py < 128 || px > 384 || py > 384) return null;   // peta milik posisi lain → jangan dipakai
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'), rad = size / 14;
-  g.save(); g.beginPath(); g.roundRect(0, 0, size, size, rad); g.clip();
+  g.save(); g.beginPath(); rrect(g, 0, 0, size, size, rad); g.clip();
   g.imageSmoothingQuality = 'high';
   g.drawImage(S.map.c, px - 128, py - 128, 256, 256, 0, 0, size, size);
   pin(g, size / 2, size / 2, size);
@@ -284,7 +344,7 @@ function mapThumb(size, p) {
   g.fillStyle = '#282828'; g.textBaseline = 'top'; g.fillText(txt, size - tw - ins - 3, size - fs - ins - 2);
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(2, size / 110);
-  g.beginPath(); g.roundRect(g.lineWidth / 2, g.lineWidth / 2, size - g.lineWidth, size - g.lineWidth, rad); g.stroke();
+  g.beginPath(); rrect(g, g.lineWidth / 2, g.lineWidth / 2, size - g.lineWidth, size - g.lineWidth, rad); g.stroke();
   return c;
 }
 function drawMini() {
@@ -297,12 +357,12 @@ function drawMini() {
 
 /* ---------- panel info ---------- */
 function renderInfo() {
-  const title = (cfg.title || S.place || '').trim();
+  const A = addrFor(S.pos), title = (cfg.title || A.place || '').trim();
   const it = $('#iTitle'); it.textContent = title || 'Judul otomatis (nama tempat)'; it.classList.toggle('ph', !title);
   const n = $('#iNote'); n.textContent = cfg.note; n.hidden = !cfg.note;
-  $('#iAddr').textContent = S.addr || (S.pos ? (navigator.onLine ? 'Alamat sedang dicari…' : 'Offline: alamat tidak tersedia') : 'Menunggu lokasi…');
+  $('#iAddr').textContent = A.addr || (S.pos ? (navigator.onLine ? 'Alamat sedang dicari…' : 'Offline: alamat tidak tersedia') : 'Menunggu lokasi…');
   const p = S.pos;
-  $('#iCoord').textContent = p ? `Lat ${p.lat.toFixed(6)}°   Long ${p.lon.toFixed(6)}°   ±${Math.round(p.acc)} m` : 'Lat –   Long –';
+  $('#iCoord').textContent = p ? `Lat ${p.lat.toFixed(6)}°  Long ${p.lon.toFixed(6)}°  ±${Math.round(p.acc)} m` : 'Lat –  Long –';
 }
 setInterval(() => { $('#iTime').textContent = stampTime(new Date()); }, 1000);
 $('#iTime').textContent = stampTime(new Date());
@@ -319,20 +379,29 @@ function wrap(g, text, maxW, maxLines) {
   return lines.map(l => fit(g, l, maxW));
 }
 function fit(g, s, maxW) { if (g.measureText(s).width <= maxW) return s; while (s.length > 1 && g.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; }
-function stamp(g, W, H, p, when, title) {
+// Tulis satu baris; kecilkan huruf sampai 75% sebelum terpaksa memotong dengan "…"
+function line1(g, text, maxW, size, weight) {
+  let s = size;
+  for (; s > size * 0.75; s = Math.floor(s * 0.95)) { g.font = `${weight}${s}px ${FONT}`; if (g.measureText(text).width <= maxW) break; }
+  g.font = `${weight}${s}px ${FONT}`;
+  return [fit(g, text, maxW), g.font, s];
+}
+function stamp(g, W, H, p, when, title, addr, imported) {
   const u = Math.min(W, H), pad = Math.round(u * .024), ts = Math.round(u * .25);
   const fT = Math.round(u * .042), fB = Math.round(u * .03), lh = 1.22;
   const thumb = cfg.showMap ? mapThumb(ts, p) : null;
   const x0 = thumb ? pad * 2 + ts : pad, maxW = W - x0 - pad;
   const L = [];
   const bf = `${fB}px ${FONT}`;
-  if (title) { g.font = `700 ${fT}px ${FONT}`; L.push([fit(g, title, maxW), g.font, fT]); }
+  if (title) L.push(line1(g, title, maxW, fT, '700 '));
   g.font = `600 ${fB}px ${FONT}`;
   if (cfg.note) for (const l of wrap(g, cfg.note, maxW, 2)) L.push([l, g.font, fB]);
   g.font = bf;
-  for (const l of wrap(g, S.addr || 'Alamat tidak tersedia (offline)', maxW, 3)) L.push([l, bf, fB]);
-  L.push([fit(g, `Lat ${p.lat.toFixed(6)}°   Long ${p.lon.toFixed(6)}°   ±${Math.round(p.acc)} m`, maxW), bf, fB]);
-  L.push([fit(g, stampTime(when), maxW), bf, fB]);
+  const addrTxt = addr ? addr + (thumb ? '' : ' (© OpenStreetMap)') : 'Alamat belum tersedia (offline / belum diperbarui)';
+  for (const l of wrap(g, addrTxt, maxW, 3)) L.push([l, bf, fB]);
+  L.push(line1(g, `Lat ${p.lat.toFixed(6)}°  Long ${p.lon.toFixed(6)}°  ±${Math.round(p.acc)} m`, maxW, fB, ''));
+  L.push(line1(g, stampTime(when), maxW, fB, ''));
+  if (imported) L.push(line1(g, 'Foto kamera bawaan HP · waktu menurut file, lokasi saat diproses', maxW, Math.round(fB * .8), 'italic '));
   const textH = L.reduce((s, l) => s + l[2] * lh, 0);
   const panelH = Math.round(Math.max(thumb ? ts : 0, textH) + 2 * pad), top = H - panelH;
   g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, top, W, panelH);
@@ -367,16 +436,18 @@ function writeIfd(u8, off, es) {
   }
   dv.setUint32(p, 0);
 }
-function dms(v) { v = Math.abs(v); const d = Math.floor(v), mf = (v - d) * 60, m = Math.floor(mf), s = Math.round((mf - m) * 60 * 10000); return [[d, 1], [m, 1], [s, 10000]]; }
-function buildExif(p, when, desc) {
-  const t = exifTime(when), off = tz(when).gmt, u = new Date(when.getTime());
+function dms(v) { v = Math.abs(v); let d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 60 * 10000);
+  if (s >= 600000) { s -= 600000; m++; } if (m >= 60) { m -= 60; d++; } return [[d, 1], [m, 1], [s, 10000]]; }
+function buildExif(p, when, desc, W, H) {
+  const t = exifTime(when), off = tz(when).gmt, u = new Date(p.t);   // GPSTimeStamp = waktu fix GPS (UTC), bukan waktu rana
   const ifd0 = [A(0x010E, desc), A(0x010F, 'Geotag SPJ'), A(0x0110, 'Kamera web'), E(0x0112, 3, 1, [...sh16(1), 0, 0]), A(0x0131, 'Kamera Geotag SPJ'), A(0x0132, t),
     E(0x8769, 4, 1, [0, 0, 0, 0]), E(0x8825, 4, 1, [0, 0, 0, 0])];
-  const exif = [E(0x9000, 7, 4, [48, 50, 51, 50]), A(0x9003, t), A(0x9004, t), A(0x9010, off), A(0x9011, off)];
+  const exif = [E(0x9000, 7, 4, [48, 50, 51, 50]), A(0x9003, t), A(0x9004, t), A(0x9010, off), A(0x9011, off), A(0x9012, off),
+    E(0xA001, 3, 1, [...sh16(1), 0, 0]), E(0xA002, 4, 1, l32(W)), E(0xA003, 4, 1, l32(H))];
   const gps = [E(0, 1, 4, [2, 3, 0, 0]), A(1, p.lat >= 0 ? 'N' : 'S'), R(2, dms(p.lat)), A(3, p.lon >= 0 ? 'E' : 'W'), R(4, dms(p.lon)),
     E(7, 5, 3, [...rat(u.getUTCHours(), 1), ...rat(u.getUTCMinutes(), 1), ...rat(u.getUTCSeconds(), 1)]),
     A(0x12, 'WGS-84'), A(0x1D, `${u.getUTCFullYear()}:${p2(u.getUTCMonth() + 1)}:${p2(u.getUTCDate())}`), R(0x1F, [[Math.round(p.acc * 100), 100]])];
-  if (p.alt != null && isFinite(p.alt)) gps.push(E(5, 1, 1, [p.alt < 0 ? 1 : 0, 0, 0, 0]), R(6, [[Math.round(Math.abs(p.alt) * 100), 100]]));
+  // Ketinggian sengaja tidak ditulis: browser memberi tinggi di atas elipsoid WGS84, sedangkan EXIF mengharapkan di atas permukaan laut.
   const o0 = 8, oE = o0 + ifdLen(ifd0), oG = oE + ifdLen(exif), total = oG + ifdLen(gps);
   ifd0.find(e => e.tag === 0x8769).bytes = l32(oE); ifd0.find(e => e.tag === 0x8825).bytes = l32(oG);
   const tiff = new Uint8Array(total); tiff.set([77, 77, 0, 42, 0, 0, 0, 8]);
@@ -385,19 +456,23 @@ function buildExif(p, when, desc) {
   seg.set([0xFF, 0xE1, len >> 8, len & 255, 69, 120, 105, 102, 0, 0]); seg.set(tiff, 10);
   return seg;
 }
-async function addExif(jpg, p, when, desc) {
+// APP1 (Exif) tepat setelah SOI sesuai EXIF 2.32; segmen JFIF (APP0) dari canvas dibuang.
+async function addExif(jpg, p, when, desc, W, H) {
   const b = new Uint8Array(await jpg.arrayBuffer());
-  let at = 2;
-  if (b[2] === 0xFF && b[3] === 0xE0) at = 4 + (b[4] << 8 | b[5]);
-  return new Blob([b.slice(0, at), buildExif(p, when, desc), b.slice(at)], { type: 'image/jpeg' });
+  if (b[0] !== 0xFF || b[1] !== 0xD8) throw new Error('JPEG tidak valid');
+  let rest = 2;
+  if (b[2] === 0xFF && b[3] === 0xE0) rest = 4 + (b[4] << 8 | b[5]);
+  return new Blob([b.subarray(0, 2), buildExif(p, when, desc, W, H), b.subarray(rest)], { type: 'image/jpeg' });
 }
 
 /* ---------- penyimpanan (IndexedDB) ---------- */
 let dbp;
-const db = () => dbp ??= new Promise((res, rej) => { const r = indexedDB.open('geotag-spj', 1); r.onupgradeneeded = () => r.result.createObjectStore('foto', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-async function tx(mode, fn) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('foto', mode), q = fn(t.objectStore('foto')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); }
+const db = () => dbp ??= new Promise((res, rej) => { const r = indexedDB.open('geotag-spj', 1); r.onupgradeneeded = () => r.result.createObjectStore('foto', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); }; });
+async function tx(mode, fn) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('foto', mode), q = fn(t.objectStore('foto')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort')); }); }
 async function refreshPhotos() {
-  try { S.photos = (await tx('readonly', s => s.getAll())).sort((a, b) => b.id - a.id); } catch (e) { S.photos = S.photos || []; }
+  let stored = [];
+  try { stored = await tx('readonly', s => s.getAll()); } catch (e) {}
+  S.photos = [...S.mem, ...stored].sort((a, b) => b.id - a.id);   // S.mem = foto yang gagal masuk IndexedDB
   const g = $('#gal'), last = S.photos[0];
   if (g.dataset.u) URL.revokeObjectURL(g.dataset.u);
   if (last) { g.dataset.u = URL.createObjectURL(last.thumb); g.style.backgroundImage = `url(${g.dataset.u})`; } else { g.dataset.u = ''; g.style.backgroundImage = ''; }
@@ -411,74 +486,112 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(u), 15000);
 }
 async function share(list) {
+  if (list.length > 10) { toast('Maksimal 10 foto sekali bagikan — dibagikan 10 terbaru', 3500); list = list.slice(0, 10); }
   const files = list.map(x => new File([x.blob], x.name, { type: 'image/jpeg' }));
   if (navigator.canShare && navigator.canShare({ files })) {
-    try { await navigator.share({ files, title: 'Foto geotag' }); } catch (e) { if (e.name !== 'AbortError') toast('Gagal membagikan'); }
+    try { await navigator.share({ files }); } catch (e) { if (e.name !== 'AbortError') toast(files.length > 1 ? 'Gagal membagikan — coba lebih sedikit foto (buka satu per satu)' : 'Gagal membagikan'); }
   } else { toast('Browser ini tidak bisa membagikan file — pakai Simpan'); }
 }
 
 /* ---------- ambil foto ---------- */
 const slug = s => (s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)) || 'geotag';
-const fileName = (d, title) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}_${slug(title)}.jpg`;
+function fileName(d, title) {
+  const base = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}_${slug(title)}`;
+  let n = base, i = 2;
+  while (n === S.lastName || S.photos.some(x => x.name === n + '.jpg')) n = `${base}_${i++}`;
+  S.lastName = n; return n + '.jpg';
+}
 const timeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
-async function process(src, W, H, when, p) {
-  const title = (cfg.title || S.place || '').trim();
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+const MAXPX = 4096;   // batas sisi terpanjang: aman untuk batas canvas iPhone (~16,7 MP) dan memori HP murah
+async function process(src, W0, H0, when, p, imported = false) {
+  const A = addrFor(p), title = (cfg.title || A.place || '').trim();
+  const k0 = Math.min(1, MAXPX / Math.max(W0, H0)), W = Math.round(W0 * k0), H = Math.round(H0 * k0);
+  let c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.drawImage(src, 0, 0, W, H);
-  stamp(g, W, H, p, when, title);
+  stamp(g, W, H, p, when, title, A.addr, imported);
   const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
-  const desc = [title, cfg.note, S.addr].filter(Boolean).join(' | ');
-  const blob = await addExif(jpg, p, when, desc);
+  if (!jpg) throw new Error('memori tidak cukup untuk memproses foto');
+  const desc = [title, cfg.note, A.addr, imported ? 'Impor kamera bawaan (waktu menurut file)' : ''].filter(Boolean).join(' | ');
+  const blob = await addExif(jpg, p, when, desc, W, H);
   const k = 320 / Math.max(W, H), t = document.createElement('canvas'); t.width = Math.round(W * k); t.height = Math.round(H * k);
   t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  const thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .8));
-  const rec = { id: when.getTime(), name: fileName(when, title), blob, thumb };
-  try { await tx('readwrite', s => s.put(rec)); } catch (e) { S.photos.unshift(rec); }
+  c.width = c.height = 0; c = null;
+  const thumb = (await new Promise(r => t.toBlob(r, 'image/jpeg', .8))) || blob;
+  const id = Math.max(Date.now(), S.lastId + 1); S.lastId = id;   // kunci unik per foto (waktu proses), bukan waktu file
+  const rec = { id, name: fileName(when, title), blob, thumb };
+  let kept = true;
+  try { await tx('readwrite', s => s.add(rec)); } catch (e) { kept = false; S.mem.push(rec); }
   await refreshPhotos();
-  if (cfg.autoSave) download(blob, rec.name);
-  toast(cfg.autoSave ? 'Tersimpan ke HP ✓' : 'Tersimpan di galeri ✓', 1600);
+  if (cfg.autoSave || !kept) download(blob, rec.name);
+  if (!kept) toast('Penyimpanan aplikasi penuh/tidak tersedia — foto langsung diunduh. Jangan tutup aplikasi sebelum mengecek folder Download.', 6000);
+  else toast(cfg.autoSave ? 'Foto jadi ✓ — diunduh ke folder Download' : 'Tersimpan di galeri aplikasi ✓ (ketuk galeri → Simpan/Bagikan)', 2200);
+}
+// Pastikan posisi segar & cukup akurat sebelum mencap. Mengembalikan posisi atau null bila batal.
+async function readyPos() {
+  if (!S.pos || Date.now() - S.pos.t > STALE_MS) { toast('Memperbarui posisi GPS…', 8000); await freshFix(8000); }
+  const p = S.pos;
+  if (!p) { toast('GPS belum dapat — tunggu sampai titik hijau/kuning menyala'); return null; }
+  const age = Date.now() - p.t;
+  if (age > STALE_MS && !await ask(`Posisi GPS terakhir sudah ${Math.round(age / 1000)} detik lalu dan bisa jadi bukan lokasi Anda sekarang. Tetap ambil foto?`, 'Tetap ambil')) return null;
+  if (p.acc > 100 && !await ask(`Akurasi GPS masih kasar (±${Math.round(p.acc)} m), alamat & titik bisa meleset. Tetap ambil foto?`, 'Tetap ambil')) return null;
+  return { ...p };
 }
 async function shoot() {
   if (S.busy) return;
-  const p = S.pos;
-  if (!p) { toast('Menunggu sinyal GPS… tunggu sampai titik hijau/kuning menyala'); return; }
-  if (Date.now() - p.t > 120000) toast('Peringatan: posisi GPS sudah lebih dari 2 menit');
   const v = $('#v');
-  if (!v.videoWidth) { toast('Kamera belum siap'); return; }
+  if (!S.stream || !v.videoWidth || v.readyState < 2) { toast('Kamera belum siap'); return; }
   S.busy = true; $('#shot').classList.add('wait');
-  const when = new Date();
-  const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
-  try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+  let src = null;
   try {
-    let src = null;
-    if (cfg.hiRes && S.ic && S.facing === 'environment') { try { src = await createImageBitmap(await timeout(S.ic.takePhoto(), 6000)); } catch (e) { src = null; } }
-    if (src) await process(src, src.width, src.height, when, { ...p });
-    else await process(v, v.videoWidth, v.videoHeight, when, { ...p });
-  } catch (e) { toast('Gagal menyimpan: ' + e.message); }
-  finally { S.busy = false; $('#shot').classList.remove('wait'); }
+    const p = await readyPos(); if (!p) return;
+    if (!S.stream) { toast('Kamera berhenti — coba lagi'); return; }
+    const when = new Date();
+    const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+    // bingkai dibekukan saat tombol ditekan; dipakai bila foto resolusi penuh gagal/lambat
+    let frame = await createImageBitmap(v).catch(() => null);
+    if (cfg.hiRes && S.ic && S.facing === 'environment') {
+      try { src = await createImageBitmap(await timeout(S.ic.takePhoto(), 6000)); } catch (e) { src = null; toast('Resolusi penuh gagal — memakai bingkai saat ditekan', 2500); }
+    }
+    if (!src) { src = frame; frame = null; }
+    if (frame && frame.close) frame.close();
+    if (src) await process(src, src.width, src.height, when, p);
+    else await process(v, v.videoWidth, v.videoHeight, when, p);
+  } catch (e) { toast('Gagal menyimpan: ' + e.message, 4000); }
+  finally { if (src && src.close) src.close(); S.busy = false; $('#shot').classList.remove('wait'); }
 }
+// Kamera bawaan HP (cadangan). Catatan: lastModified bukan bukti kuat; ini hanya penyaring foto lama yang tidak sengaja dipilih.
+$('label[for=nat]').addEventListener('click', e => { if (!S.pos) { e.preventDefault(); toast('Tunggu GPS terkunci dulu, baru buka kamera bawaan'); } });
 $('#nat').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
-  if (!file) return;
-  if (!S.pos) { toast('GPS belum dapat — tunggu lalu coba lagi'); return; }
+  if (!file || S.busy) return;
   const age = Date.now() - file.lastModified;
-  if (age > 10 * 60000 || age < -60000) { toast('Hanya foto yang baru saja diambil (≤10 menit) yang bisa dicap'); return; }
-  try { const bm = await createImageBitmap(file, { imageOrientation: 'from-image' }); await process(bm, bm.width, bm.height, new Date(file.lastModified), { ...S.pos }); }
-  catch (err) { toast('Foto tidak bisa dibaca'); }
+  if (age > 10 * 60000 || age < -60000) { toast('Hanya foto yang baru saja diambil (≤10 menit) yang bisa dicap', 4000); return; }
+  S.busy = true; let bm = null;
+  try {
+    const p = await readyPos(); if (!p) return;
+    try { bm = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (x) { bm = await createImageBitmap(file); }
+    await process(bm, bm.width, bm.height, new Date(file.lastModified), p, true);
+  } catch (err) { toast('Foto tidak bisa dibaca/diproses'); }
+  finally { if (bm && bm.close) bm.close(); S.busy = false; }
 };
 
 /* ---------- kamera ---------- */
-function stopCam() { if (S.stream) S.stream.getTracks().forEach(t => t.stop()); S.stream = null; S.ic = null; }
+function stopCam() { S.camSeq++; if (S.stream) S.stream.getTracks().forEach(t => t.stop()); S.stream = null; S.ic = null; $('#v').srcObject = null; }
 async function startCam() {
   stopCam();
   const v = $('#v');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showCamErr('Browser ini tidak mendukung kamera langsung.'); return; }
   try {
+    const seq = S.camSeq;
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 2560 }, height: { ideal: 1920 } } });
+    if (seq !== S.camSeq || document.hidden) { s.getTracks().forEach(t => t.stop()); return; }   // sudah dibatalkan/diganti
     S.stream = s; v.srcObject = s; await v.play().catch(() => {});
-    v.classList.toggle('mirror', S.facing === 'user');
     const tr = s.getVideoTracks()[0];
+    const fm = tr.getSettings ? tr.getSettings().facingMode : '';
+    if (fm === 'user' || fm === 'environment') S.facing = fm;   // HP berkamera satu: ikuti kamera yang benar-benar dibuka
+    v.classList.toggle('mirror', S.facing === 'user');
     S.ic = 'ImageCapture' in window ? new ImageCapture(tr) : null;
     $('#hiRow').hidden = !S.ic;
     const caps = tr.getCapabilities ? tr.getCapabilities() : {};
@@ -490,6 +603,23 @@ async function startCam() {
 }
 function showCamErr(m) { $('#camMsg').textContent = m; $('#camerr').hidden = false; }
 $('#retry').onclick = startCam;
+$('#gps').onclick = async () => {
+  if (gpsDenied) { toast('Lokasi diblokir. Buka ikon gembok/ⓘ di samping alamat web → Izin → Lokasi: Izinkan, lalu muat ulang.', 6000); }
+  else toast('Memperbarui posisi GPS…', 2000);
+  startGps(); await freshFix(10000);
+};
+// Panduan: tunjukkan di jendela bidik bagian bawah yang akan tertutup cap
+function placeGuide() {
+  const v = $('#v'), gd = $('#guide'), vw = v.videoWidth, vh = v.videoHeight;
+  if (!vw || !vh) { gd.hidden = true; return; }
+  const bw = v.clientWidth, bh = v.clientHeight, k = Math.min(bw / vw, bh / vh), dw = vw * k, dh = vh * k;
+  const u = Math.min(vw, vh), panel = Math.max(cfg.showMap ? u * .298 : 0, u * .03 * 1.22 * 5 + u * .048) * k;
+  gd.style.left = (bw - dw) / 2 + 'px'; gd.style.width = dw + 'px';
+  gd.style.top = ((bh - dh) / 2 + dh - panel) + 'px'; gd.style.height = panel + 'px'; gd.hidden = false;
+}
+$('#v').addEventListener('loadedmetadata', placeGuide);
+$('#v').addEventListener('resize', placeGuide);
+window.addEventListener('resize', placeGuide);
 $('#flip').onclick = () => { S.facing = S.facing === 'environment' ? 'user' : 'environment'; startCam(); };
 $('#torch').onclick = async () => {
   const tr = S.stream && S.stream.getVideoTracks()[0]; if (!tr) return;
@@ -512,10 +642,10 @@ function openSet(focus) {
 }
 $('#setB').onclick = () => openSet();
 $('#info').onclick = () => openSet('#fTitle');
-const saveCfg = () => { store('cfg', cfg); renderInfo(); drawMini(); };
+const saveCfg = () => { cfg.day = today(); store('cfg', cfg); renderInfo(); drawMini(); };
 $('#fTitle').oninput = e => { cfg.title = e.target.value; saveCfg(); };
 $('#fNote').oninput = e => { cfg.note = e.target.value.trim(); saveCfg(); };
-$('#fMap').onchange = e => { cfg.showMap = e.target.checked; saveCfg(); loadMap(); };
+$('#fMap').onchange = e => { cfg.showMap = e.target.checked; saveCfg(); loadMap(); placeGuide(); };
 $('#fAuto').onchange = e => { cfg.autoSave = e.target.checked; saveCfg(); };
 $('#fHi').onchange = e => { cfg.hiRes = e.target.checked; saveCfg(); };
 
@@ -543,19 +673,19 @@ $('#vwX').onclick = () => { $('#vw').hidden = true; };
 $('#vwSave').onclick = () => cur && download(cur.blob, cur.name);
 $('#vwShare').onclick = () => cur && share([cur]);
 $('#vwDel').onclick = async () => {
-  if (!cur || !await ask('Hapus foto ini dari aplikasi? Salinan yang sudah tersimpan di HP tidak ikut terhapus.')) return;
-  const id = cur.id; await tx('readwrite', s => s.delete(id)).catch(() => {});
+  if (!cur || !await ask('Hapus foto ini dari aplikasi? Pastikan sudah ada salinannya di folder Download/Galeri HP — kalau belum, foto hilang.')) return;
+  const id = cur.id; S.mem = S.mem.filter(x => x.id !== id); await tx('readwrite', s => s.delete(id)).catch(() => {});
   $('#vw').hidden = true; await refreshPhotos(); renderGrid();
 };
 $('#gSave').onclick = async () => {
   if (!S.photos.length) return;
-  for (const [i, ph] of S.photos.entries()) { download(ph.blob, ph.name); if (i < S.photos.length - 1) await new Promise(r => setTimeout(r, 400)); }
-  toast('Jika browser bertanya “unduh banyak file”, pilih Izinkan', 4000);
+  if (S.photos.length > 1) toast('Jika browser bertanya “unduh banyak file”, pilih Izinkan', 5000);
+  for (const [i, ph] of S.photos.entries()) { download(ph.blob, ph.name); if (i < S.photos.length - 1) await new Promise(r => setTimeout(r, i === 0 ? 2500 : 700)); }
 };
 $('#gShare').onclick = () => S.photos.length && share(S.photos);
 $('#gDel').onclick = async () => {
-  if (!S.photos.length || !await ask(`Hapus semua ${S.photos.length} foto dari aplikasi? Salinan yang sudah tersimpan di HP tidak ikut terhapus.`, 'Hapus semua')) return;
-  await tx('readwrite', s => s.clear()).catch(() => {});
+  if (!S.photos.length || !await ask(`Hapus semua ${S.photos.length} foto dari aplikasi? Pastikan semuanya sudah tersimpan di folder Download/Galeri HP — yang belum akan hilang.`, 'Hapus semua')) return;
+  S.mem = []; await tx('readwrite', s => s.clear()).catch(() => {});
   await refreshPhotos(); renderGrid();
 };
 
@@ -563,11 +693,13 @@ $('#gDel').onclick = async () => {
 let deferred = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#inst').hidden = false; });
 $('#inst').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; $('#inst').hidden = true; };
-if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone) $('#iosTip').hidden = false;
+if (IOS && !navigator.standalone) $('#iosTip').hidden = false;
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('online', () => { renderInfo(); geocode(); loadMap(); });
 window.addEventListener('offline', renderInfo);
 
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+if (clearedOld) setTimeout(() => toast('Judul & catatan kemarin dikosongkan — isi lagi untuk kegiatan hari ini', 4500), 800);
 renderInfo(); drawMini(); refreshPhotos(); startGps(); startCam();
 }
 </script>

@@ -1,12 +1,20 @@
-// Simpan kerangka aplikasi supaya tetap terbuka saat sinyal jelek. Peta & alamat selalu dari jaringan.
-const C = 'geotag-spj-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// Kerangka aplikasi disimpan agar tetap terbuka saat sinyal jelek. Peta & alamat selalu dari jaringan.
+const PREFIX = 'geotag-spj-', C = PREFIX + 'v2';
+const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
+// hanya hapus cache milik aplikasi ini (situs lain di domain github.io yang sama tidak disentuh)
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  // jaringan dulu (versi terbaru), cadangan dari cache bila offline
-  e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; })
-    .catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
+  const nav = req.mode === 'navigate';
+  const key = nav ? './' : req;   // satu entri kanonik untuk halaman
+  // jaringan dulu (maks 3,5 dtk, supaya sinyal "ada tapi macet" tidak bikin layar putih), lalu cache
+  const net = fetch(req).then(r => {
+    if (r.ok && r.type === 'basic') { const cp = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(key, cp))); }
+    return r;
+  });
+  const timed = Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500))]);
+  e.respondWith(timed.then(r => r.ok ? r : caches.match(key).then(c => c || r))
+    .catch(() => caches.match(key).then(c => c || (nav ? caches.match('./') : null)).then(c => c || net)));
 });
