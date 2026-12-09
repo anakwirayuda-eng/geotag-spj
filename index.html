@@ -200,7 +200,7 @@ cfg.title = cfg.title.slice(0, 80); cfg.note = cfg.note.slice(0, 120);
 if (!['auto', 'por', 'land'].includes(cfg.orient)) cfg.orient = 'auto';
 const S = { pos: null, prev: null, addr: '', place: '', geoAt: null, geoTry: 0, geoBusy: false, geoWait: 0, map: null, mapBusy: false, mapFail: 0,
   tiles: new Map(), stream: null, ic: null, facing: 'environment', torch: false, busy: false, photos: [], mem: [], camSeq: 0, lastName: '',
-  drift: 0, jump: null, mapWait: 0, fixReq: null, autoFixAt: 0, shareFrom: 0, saving: false, dbErr: false };
+  drift: 0, gpsAhead: 0, jump: null, mapWait: 0, fixReq: null, autoFixAt: 0, shareFrom: 0, saving: false, dbErr: false };
 const ADDR_OK_M = 100;    // alamat jalan hanya dipakai bila dicari ≤100 m dari titik foto
 const PLACE_OK_M = 30;    // nama tempat (judul otomatis) lebih ketat: gedung sebelah tidak ikut namanya
 const STALE_MS = 30000;   // fix lebih tua dari ini dianggap usang (ditandai di foto)
@@ -274,6 +274,7 @@ function setGps(cls, text) { const c = $('#gps'); c.className = 'chip ' + cls; $
 function onFix(p) {
   const c = p.coords, now = Date.now();
   let t = p.timestamp;
+  if (t > now + 120000 && t < 4102444800000) S.gpsAhead = t - now; else if (t > 1577836800000 && t <= now + 5000) S.gpsAhead = 0;   // jam HP tertinggal dari waktu GPS
   if (!(t > 1577836800000) || t > now + 5000) t = now;   // hanya cap waktu yang mustahil yang diganti; fix lama tetap terlihat lama
   if (S.pos && S.pos.t > now + 5000) S.pos = null;        // jam HP baru dimundurkan: fix lama tampak "dari masa depan" → buang
   if (S.pos && t === S.pos.t && c.latitude === S.pos.lat && c.longitude === S.pos.lon) return;   // sampel yang sama dikirim dua kali
@@ -534,6 +535,7 @@ function warnings(p, when, imported) {
   const z = zoneAt(p), t = tz(when);
   if (z && z.off !== t.off) w.push(`Perhatian: zona waktu HP (${t.name || 'GMT' + t.gmt}) ≠ zona lokasi (${z.name})`);
   if (S.drift) w.push(`Perhatian: jam HP selisih ${ageTxt(Math.abs(S.drift))} dari jam internet`);
+  else if (S.gpsAhead) w.push(`Perhatian: jam HP tertinggal ±${ageTxt(S.gpsAhead)} dari waktu GPS`);
   if (imported) w.push('Foto kamera bawaan HP · waktu menurut file, lokasi saat diproses');
   return w;
 }
@@ -693,7 +695,7 @@ async function process(src, shot) {
   const thumb = (await new Promise(r => t.toBlob(r, 'image/jpeg', .8))) || blob;
   const rec = { id: Date.now() + Math.random(), name: fileName(shot.when, shot.title), blob, thumb, out: !!cfg.autoSave };   // unik juga antar-tab
   let kept = true;
-  try { await tx('readwrite', s => s.add(plain(rec))); } catch (e) { kept = false; rec.out = true; S.mem.push(rec); }
+  try { await timeout(tx('readwrite', s => s.put(plain(rec))), 8000); } catch (e) { kept = false; rec.out = false; S.mem.push(rec); }
   await refreshPhotos();
   if (cfg.autoSave || !kept) download(blob, rec.name);
   if (!kept) toast('Penyimpanan aplikasi gagal — unduhan diminta. Cek folder Download; foto ditandai “belum tersimpan” sampai aman.', 7000);
@@ -728,8 +730,10 @@ async function readyPos(imported) {
 }
 async function shoot() {
   if (S.busy) return;
-  const v = $('#v');
+  if (cfg.orient !== 'por') sensAsk();   // iPhone: izin sensor diminta pada ketukan rana pertama (harus sinkron dengan ketukan)
+  const v = $('#v'), tr0 = S.stream && S.stream.getVideoTracks()[0];
   if (!S.stream || !v.videoWidth || v.readyState < 2) { toast('Kamera belum siap'); return; }
+  if ((tr0 && tr0.muted) || v.paused) { toast('Gambar kamera berhenti — membuka ulang kamera…', 3000); startCam(); return; }   // jangan cap bingkai beku
   setBusy(true);
   let src = null;
   try {
@@ -809,7 +813,7 @@ $('#gps').onclick = async () => {
 document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'AudioVolumeUp') && $('#set').hidden && $('#gsh').hidden && $('#vw').hidden && $('#ask').hidden && e.target === document.body) { e.preventDefault(); shoot(); } });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { stopCam(); return; }
-  expireOld(); if (!S.stream) startCam(); updateGpsChip(); geocode(); loadMap(); checkClock(); refreshPhotos();
+  expireOld(); if (!S.stream) startCam(); startGps(); updateGpsChip(); geocode(); loadMap(); checkClock(); refreshPhotos();
 });
 
 /* ---------- orientasi foto: Otomatis (sensor HP) / Potret / Lanskap ----------
@@ -828,17 +832,17 @@ function onTilt(e) {
   if (up !== null && up !== sens.up) { sens.up = up; placeGuide(); }
 }
 addEventListener('deviceorientation', onTilt);   // tanpa izin, event tidak datang — aman dipasang sejak awal
+const sensNeed = () => { const D = window.DeviceOrientationEvent; return !sens.asked && !!D && typeof D.requestPermission === 'function' && Date.now() - sens.at > 3000; };
 async function sensAsk() {   // iOS (dan sebagian Chromium) minta izin sensor, hanya bisa lewat ketukan
   const D = window.DeviceOrientationEvent;
-  if (sens.asked || !D || typeof D.requestPermission !== 'function' || Date.now() - sens.at < 3000) return;
+  if (!sensNeed()) return;
   sens.asked = true;
   try { if (await D.requestPermission() !== 'granted') toast('Izin sensor gerak ditolak — mode Otomatis tidak bisa membaca kemiringan HP', 4000); } catch (e) { sens.asked = false; }
 }
 function rotFor(fw, fh) {
-  const live = Date.now() - sens.at < 3000;
-  let r = 0;
-  if (cfg.orient === 'auto') r = live ? sens.up : 0;
-  else if (cfg.orient === 'land' && fh > fw) r = live && (sens.up === 90 || sens.up === -90) ? sens.up : 90;   // tanpa sensor: anggap atas HP ke kiri
+  let r = 0;   // sens.up = keputusan terakhir sensor (HP diam = tidak ada event baru, keputusan tetap berlaku)
+  if (cfg.orient === 'auto') r = sens.up;
+  else if (cfg.orient === 'land' && fh > fw) r = sens.up === 90 || sens.up === -90 ? sens.up : 90;   // tanpa sensor: anggap atas HP ke kiri
   if (S.facing === 'user' && (r === 90 || r === -90)) r = -r;   // data kamera depan adalah cermin pratinjau
   return r;
 }
@@ -850,6 +854,7 @@ function oriUI() {
   b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect ${wide ? 'x="2" y="7" width="20" height="11"' : 'x="6.5" y="2" width="11" height="20"'} rx="2.5"/></svg><small>${{ auto: 'A', por: 'P', land: 'L' }[cfg.orient]}</small>`;
 }
 $('#ori').onclick = () => {
+  if (cfg.orient !== 'por' && sensNeed()) { sensAsk(); toast('Izinkan sensor gerak agar foto ikut kemiringan HP', 3500); return; }   // minta izin dulu, mode tidak berganti
   cfg.orient = ORI[(ORI.indexOf(cfg.orient) + 1) % ORI.length]; store('cfg', cfg);
   sensAsk(); placeGuide();
   toast({ auto: 'Orientasi OTOMATIS — ikut kemiringan HP, walau rotasi layar terkunci',
