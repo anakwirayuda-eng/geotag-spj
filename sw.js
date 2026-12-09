@@ -1,5 +1,5 @@
 // Kerangka aplikasi disimpan agar tetap terbuka saat sinyal jelek. Peta & alamat selalu dari jaringan.
-const PREFIX = 'geotag-spj-', C = PREFIX + 'v4';
+const PREFIX = 'geotag-spj-', C = PREFIX + 'v5';
 const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const SCOPE = new URL('./', self.registration.scope).pathname;
 const okToCache = r => r && r.status === 200 && !r.redirected && r.type === 'basic';

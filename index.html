@@ -3,132 +3,237 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kamera Geotag SPJ</title>
+<title>Kamera SPJ — foto geotag untuk bukti kegiatan</title>
 <meta name="description" content="Kamera geotag ringkas tanpa iklan: foto langsung dicap peta, alamat, koordinat, dan waktu, plus GPS di EXIF.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0f14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kamera SPJ">
 <style>
-/* VOICE: alat kerja lapangan, sunyi dan cepat — seperti kamera bawaan HP.
-   IDEA: jendela bidik penuh + kartu cap di bawah yang persis seperti yang akan tercetak.
-   PICTURE: video kamera itu sendiri.
-   COLOUR and TYPE: hitam, putih, satu aksen kuning sinyal untuk status; huruf sistem.
-   LAYOUT: status di atas, bidikan di tengah, kartu cap, lalu tombol rana besar di bawah. */
-:root{--acc:#ffd84a;--ok:#3ddc84;--warn:#ffb020;--bad:#ff5a52;--glass:rgba(20,20,22,.78);--line:rgba(255,255,255,.14);color-scheme:dark}
+/* VOICE: alat ukur lapangan — tenang, cepat, jujur. Kamera gelap, kertas terang.
+   IDEA: satu warna status. Cincin rana + chip GPS memakai warna yang sama: hijau = terkunci, kuning = lemah, merah = belum ada.
+   PICTURE: video kamera itu sendiri; kartu "Cap foto" memperlihatkan persis apa yang akan tercetak.
+   COLOUR and TYPE: tinta biru-hitam, putih kertas untuk lembar/dialog (terbaca di bawah matahari), hijau kunci sebagai identitas; huruf sistem.
+   LAYOUT: potret = bidikan penuh, kartu cap, rana di jempol. Lanskap = bidikan di kiri, kendali di rel kanan. */
+:root{--ink:#0b0f14;--s1:#131921;--s2:#1c2430;--ln:#2e3947;--mut:#b4bcc8;--ok:#46e39a;--warn:#ffb020;--bad:#ff5a52;--badbg:#c62828;--acc:#46e39a;--st:var(--badbg);
+  --paper:#f5f3ee;--pink:#12161c;--pmut:#555b65;--pln:#cfcabd;--pacc:#0a7a4b;--pbad:#b3261e;--chip:rgba(11,15,20,.88);--edge:rgba(255,255,255,.18);--topH:64px;--side:clamp(272px,34vw,380px);color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;background:#000;color:#fff;font:15px/1.4 system-ui,-apple-system,Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
-#app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#top{display:flex;align-items:center;gap:8px;padding:10px 12px}
-.chip{color:#fff;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;background:var(--glass);font-size:14px;font-weight:600;white-space:nowrap}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--bad);flex:none}
-.chip.ok .dot{background:var(--ok)}.chip.warn .dot{background:var(--warn);animation:pulse 1.2s infinite}
-.chip.bad .dot{animation:pulse 1.2s infinite}
-@keyframes pulse{50%{opacity:.3}}
+html,body{height:100%;margin:0;background:var(--ink);color:#f4f6f8;font:15px/1.4 system-ui,-apple-system,Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pane button:focus-visible,.pane input:focus-visible,.pane a:focus-visible{outline-color:var(--pacc)}
+button:disabled{opacity:.45;cursor:default}
+
+/* ---------- kerangka ---------- */
+#app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app[data-gps=ok]{--st:var(--ok)}#app[data-gps=warn]{--st:var(--warn)}
+#top{grid-column:1;grid-row:1;z-index:3;display:flex;align-items:flex-start;gap:8px;padding:10px 12px 16px;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,0));pointer-events:none}
+#top>*{pointer-events:auto}
+#view{grid-column:1;grid-row:1/3;position:relative;overflow:hidden;background:#000}
+#info{grid-column:1;grid-row:3}
+#ctl{grid-column:1;grid-row:4}
 .sp{flex:1}
-.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass)}
+
+/* ---------- status GPS ---------- */
+.chip{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 15px 7px 11px;border-radius:22px;background:var(--chip);border:1.5px solid var(--edge);color:#fff;font-size:15px;font-weight:650;line-height:1.2;text-align:left;font-variant-numeric:tabular-nums;transition:background-color .2s}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid currentColor;flex:none;position:relative;color:#fff}
+.dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:currentColor}
+.chip.ok .dot{color:var(--ok)}
+.chip.warn{background:var(--warn);border-color:transparent;color:#171000}
+.chip.warn .dot{color:#171000}
+.chip.bad{background:var(--badbg);border-color:transparent}
+.chip.warn .dot::after,.chip.bad .dot::after{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.2}}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--chip);border:1.5px solid var(--edge);color:#fff}
 .ib svg{width:22px;height:22px}
-.ib.on{background:var(--acc);color:#000}
-#view{position:relative;overflow:hidden;background:#000}
+.ib.on{background:#fff;color:var(--pink);border-color:#fff}
+#ori{position:relative}
+#ori small{position:absolute;right:-4px;bottom:-4px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1;background:#fff;color:var(--pink);border-radius:10px}
+
+/* ---------- jendela bidik ---------- */
+#view::before{content:"Membuka kamera…";position:absolute;inset:0;display:grid;place-items:center;color:#8f99a8;font-size:15px}
 #v{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #v.mirror{transform:scaleX(-1)}
-#guide{position:absolute;pointer-events:none;--b:1.5px dashed rgba(255,216,74,.85)}
-#guide[data-side=B]{border-top:var(--b);background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.38))}
-#guide[data-side=T]{border-bottom:var(--b);background:linear-gradient(to top,rgba(0,0,0,.18),rgba(0,0,0,.38))}
-#guide[data-side=L]{border-right:var(--b);background:linear-gradient(to left,rgba(0,0,0,.18),rgba(0,0,0,.38))}
-#guide[data-side=R]{border-left:var(--b);background:linear-gradient(to right,rgba(0,0,0,.18),rgba(0,0,0,.38))}
-#guide span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;color:var(--acc);text-shadow:0 1px 2px #000;white-space:nowrap}
+#guide{position:absolute;pointer-events:none;--b:1.5px dashed rgba(255,255,255,.92)}
+#guide[data-side=B]{border-top:var(--b);background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.42))}
+#guide[data-side=T]{border-bottom:var(--b);background:linear-gradient(to top,rgba(0,0,0,.2),rgba(0,0,0,.42))}
+#guide[data-side=L]{border-right:var(--b);background:linear-gradient(to left,rgba(0,0,0,.2),rgba(0,0,0,.42))}
+#guide[data-side=R]{border-left:var(--b);background:linear-gradient(to right,rgba(0,0,0,.2),rgba(0,0,0,.42))}
+#guide span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.6);font-size:13px;font-weight:600;color:#fff;white-space:nowrap}
 #guide[data-side=L] span{transform:translate(-50%,-50%) rotate(90deg)}
 #guide[data-side=R] span{transform:translate(-50%,-50%) rotate(-90deg)}
 #guide[data-side=T] span{transform:translate(-50%,-50%) rotate(180deg)}
-#ori{position:relative}
-#ori small{position:absolute;right:0;bottom:0;font-size:10px;font-weight:800;line-height:1;background:var(--acc);color:#000;border-radius:5px;padding:2px 3px}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-#flash.go{animation:fl .35s ease-out}
-@keyframes fl{0%{opacity:.85}100%{opacity:0}}
-#camerr{position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;color:#ddd}
-#camerr[hidden]{display:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:12px;background:#fff;color:#000;font-weight:650}
-.btn.sec{background:rgba(255,255,255,.12);color:#fff}
-.btn.dng{background:rgba(255,90,82,.16);color:#ff8a84}
-#info{display:flex;gap:12px;align-items:center;margin:8px 12px 0;padding:10px;border-radius:14px;background:#141416;border:1px solid var(--line);text-align:left;width:calc(100% - 24px)}
-#mini{width:72px;height:72px;border-radius:9px;flex:none;background:#26262a}
+#flash.go{animation:fl .3s ease-out}
+@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+#pend{position:absolute;left:12px;right:12px;top:var(--topH);z-index:2;display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 14px;border-radius:14px;background:var(--badbg);color:#fff;font-weight:650;text-align:left;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#pend::before{content:"!";flex:none;width:24px;height:24px;border-radius:50%;background:#fff;color:var(--badbg);display:grid;place-items:center;font-weight:800}
+#camerr{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:14px;padding:var(--topH) 24px 24px;text-align:center;background:var(--ink);color:#e6eaef;font-size:16px}
+#camerr svg{width:44px;height:44px;color:#8f99a8}
+#camerr .col{display:grid;gap:10px;width:min(100%,300px)}
+#camerr small{font-size:13px;color:var(--mut)}
+
+/* ---------- tombol ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:14px;border:1.5px solid transparent;background:var(--pink);color:#fff;font-size:15px;font-weight:650;line-height:1.2;text-align:center;cursor:pointer}
+.btn.sec{background:transparent;color:var(--pink);border-color:var(--pink)}
+.btn.dng{background:transparent;color:var(--pbad);border-color:rgba(179,38,30,.55)}
+.btn svg{width:20px;height:20px;flex:none}
+.dk .btn{background:#fff;color:var(--pink)}
+.dk .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.dk .btn.dng{background:transparent;color:#ff948e;border-color:rgba(255,148,142,.65)}
+
+/* ---------- kartu cap ---------- */
+#info{position:relative;display:flex;gap:12px;align-items:center;margin:14px 12px 0;padding:14px 12px 10px 10px;border-radius:16px;background:var(--s1);border:1.5px solid var(--ln);text-align:left;width:calc(100% - 24px)}
+#info .tag{position:absolute;left:14px;top:0;transform:translateY(-58%);padding:1px 9px;border-radius:99px;background:var(--ink);border:1.5px solid var(--ln);font-size:13px;font-weight:650;line-height:1.35;color:var(--mut)}
+#info .ed{left:auto;right:14px;display:flex;align-items:center;gap:5px;color:#fff}
+#info .ed svg{width:13px;height:13px}
+#mini{width:68px;height:68px;border-radius:10px;flex:none;background:var(--s2)}
 #mini.off{display:none}
-.it{display:grid;gap:1px;font-size:12.5px;color:#cfcfd4;line-height:1.3}
-#iTitle{font-size:15px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#iTitle.ph{color:#8a8a92;font-weight:500}
-#iNote{color:#fff}
+.it{flex:1;display:grid;gap:1px;font-size:13px;color:#d3d9e1;line-height:1.32}
+#iTitle{font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#iTitle.ph{color:#9aa4b2;font-weight:500;font-size:15px}
+#iNote{color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #iAddr{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#iCoord,#iTime{font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 22px 18px}
-#gal{justify-self:start;width:54px;height:54px;border-radius:12px;background:#222 center/cover;border:2px solid rgba(255,255,255,.7);position:relative}
-#gal b{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#000;font-size:12px;display:grid;place-items:center}
+#iCoord,#iTime{font-variant-numeric:tabular-nums}
+#iTime{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- rana ---------- */
+#ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 24px 16px}
+#gal{justify-self:start;width:54px;height:54px;border-radius:14px;background:var(--s2) center/cover no-repeat;border:2px solid rgba(255,255,255,.75);position:relative}
+#gal:not(.has){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfe4ea' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Cpath d='m4 17 5-5 4 4 2.5-2.5L20 18'/%3E%3Ccircle cx='15.5' cy='9' r='1.4'/%3E%3C/svg%3E");background-size:26px;border-color:var(--edge)}
+#gal b{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#fff;color:var(--pink);font-size:13px;font-weight:800;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 #gal b:empty{display:none}
-#shot{width:82px;height:82px;border-radius:50%;border:5px solid #fff;padding:5px;transition:transform .1s}
-#shot i{display:block;width:100%;height:100%;border-radius:50%;background:#fff}
-#shot:active{transform:scale(.92)}
-#shot.wait i{background:#666}
-#flip{justify-self:end;width:54px;height:54px}
+#gal.todo::after{content:"";position:absolute;left:-6px;bottom:-6px;width:16px;height:16px;border-radius:50%;background:var(--warn);border:3px solid var(--ink)}
+#gal.pop{animation:pop .32s ease-out}
+@keyframes pop{35%{transform:scale(1.14)}100%{transform:none}}
+#shot{width:80px;height:80px;border-radius:50%;border:4px solid var(--st);padding:5px;transition:border-color .2s}
+#shot i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .09s}
+#shot:active i{transform:scale(.88)}
+#shot.wait{border-color:#465162;border-top-color:#fff;animation:spin .8s linear infinite}
+#shot.wait i{background:#7d8796;transform:scale(.78)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#flip{justify-self:end;width:54px;height:54px;background:var(--s2);border-color:transparent}
 #flip svg{width:26px;height:26px}
-.sheet{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.55)}
-.sheet[hidden]{display:none}
-.pane{background:#161618;border-radius:18px 18px 0 0;max-height:92vh;max-height:92dvh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto}
-.ph2{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.ph2 h2{margin:0;font-size:20px;flex:1}
+
+/* ---------- lembar (kertas terang: terbaca di bawah matahari) ---------- */
+.sheet{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.62)}
+.pane{color-scheme:light;background:var(--paper);color:var(--pink);border-radius:22px 22px 0 0;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:0 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(28px);opacity:.4}}
+.ph2{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;margin:0 -18px 6px;padding:20px 18px 10px;background:var(--paper);border-radius:22px 22px 0 0}
+.ph2::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--pln)}
+.ph2 h2{margin:0;font-size:22px;line-height:1.2;flex:1;letter-spacing:-.01em}
+.sec2{margin:18px 0 10px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pmut)}
 .fld{display:grid;gap:6px;margin:0 0 14px}
-.fld span{font-size:13px;color:#a8a8b0}
-.fld input{font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0c0c0e;color:#fff;width:100%}
-.tg{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;border-top:1px solid var(--line)}
-.tg div{flex:1}.tg small{display:block;color:#8a8a92;font-size:12.5px}
-.tg input{width:22px;height:22px;accent-color:var(--acc)}
-.note{font-size:12.5px;color:#8a8a92;margin:14px 0 0}
+.fld span{font-size:15px;font-weight:650}
+.fld span em{font-style:normal;font-weight:400;color:var(--pmut)}
+.fld small{font-size:13px;color:var(--pmut)}
+.fld input{font-size:16px;min-height:50px;padding:12px 14px;border-radius:12px;border:1.5px solid #8f8a7e;background:#fff;color:var(--pink);width:100%}
+.fld input::placeholder{color:#7a7f88}
+.fld input:focus{border-color:var(--pacc)}
+.grp{background:#fff;border:1.5px solid var(--pln);border-radius:14px;padding:0 14px}
+.tg{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 0;cursor:pointer}
+.tg+.tg{border-top:1px solid var(--pln)}
+.tg div{flex:1;font-weight:600}.tg small{display:block;color:var(--pmut);font-size:13px;font-weight:400}
+.tg input{-webkit-appearance:none;appearance:none;flex:none;margin:0;width:52px;height:32px;border-radius:16px;background:#8a8579;position:relative;cursor:pointer;transition:background-color .15s}
+.tg input::before{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s}
+.tg input:checked{background:var(--pacc)}
+.tg input:checked::before{transform:translateX(20px)}
+.note{font-size:13.5px;line-height:1.45;color:var(--pmut);margin:12px 0 0}
+.note a{color:var(--pacc);font-weight:600}
+.call{margin:0 0 12px;padding:10px 12px;border-radius:12px;border-left:5px solid #d98a00;background:#fff1cf;color:#3d2c00;font-size:14px;line-height:1.4}
+.call.err{border-left-color:var(--pbad);background:#fde5e2;color:#6e1611}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--pln);font-size:13.5px;color:var(--pmut);line-height:1.35}
+.brand svg{width:40px;height:40px;flex:none;border-radius:10px}
+.brand b{display:block;font-size:15px;color:var(--pink)}
+
+/* ---------- galeri ---------- */
+#gsh .row .btn{flex:1 1 130px}
+#gsh .row #gDel{flex:0 1 auto;margin-left:auto}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
-#grid button{aspect-ratio:1;border-radius:8px;background:#222 center/cover;position:relative}
-#grid button i{position:absolute;left:4px;right:4px;bottom:4px;font:600 11px/1.2 system-ui,sans-serif;font-style:normal;background:#ff5a52;color:#fff;border-radius:6px;padding:3px}
-#grid button i.cp{background:rgba(255,176,32,.92);color:#000}
-button:disabled{opacity:.45;cursor:default}
-#pend{position:absolute;left:12px;right:12px;top:10px;z-index:2;padding:10px 12px;border-radius:12px;background:#ff5a52;color:#fff;font-weight:650;text-align:left}
-#empty{color:#8a8a92;text-align:center;padding:30px 0}
-#vw{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#vw[hidden]{display:none}
+#grid button{aspect-ratio:1;border-radius:10px;background:#d9d5ca center/cover;position:relative}
+#grid button i{position:absolute;left:4px;right:4px;bottom:4px;font:650 13px/1.15 system-ui,-apple-system,Roboto,sans-serif;font-style:normal;background:var(--badbg);color:#fff;border-radius:7px;padding:4px 3px;text-align:center}
+#grid button i.cp{background:var(--warn);color:#171000}
+#empty{color:var(--pmut);text-align:center;padding:28px 0 20px;font-size:15px}
+#empty b{display:block;color:var(--pink);font-size:16px;margin-bottom:2px}
+
+/* ---------- penampil foto ---------- */
+#vw{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #vw img{width:100%;height:100%;object-fit:contain}
-#vwName{font-size:13px;color:#bbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vw .vh{display:flex;align-items:center;gap:12px;padding:10px 12px}
+#vwName{flex:1;text-align:right;font-size:13px;color:#c8ced8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vw .row{padding:12px;justify-content:center;margin:0}
-#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:90vw;padding:10px 16px;border-radius:12px;background:rgba(30,30,32,.95);border:1px solid var(--line);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
-#toast.show{opacity:1}
-#ask{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}
-#ask[hidden]{display:none}
-#ask .pane{border-radius:16px;max-width:380px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (min-width:900px) and (orientation:landscape){#info,#ctl{max-width:640px;margin-inline:auto;width:100%}}
+#vw .row .btn{flex:1 1 0;max-width:200px;padding-inline:10px}
+
+/* ---------- pesan singkat & dialog ---------- */
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + var(--topH) + 4px);transform:translate(-50%,-6px);z-index:30;width:max-content;max-width:min(92vw,440px);padding:11px 16px;border-radius:14px;background:#fff;color:var(--pink);border:1.5px solid var(--pink);box-shadow:0 4px 18px rgba(0,0,0,.45);font-size:15px;font-weight:550;line-height:1.35;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (orientation:portrait){body:has(#pend:not([hidden])) #toast{top:calc(env(safe-area-inset-top) + var(--topH) + 76px)}}
+#ask{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.66);display:grid;place-items:end center;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+#ask .pane{border-radius:20px;max-width:400px;padding:20px 18px 16px;animation:up .16s ease-out}
+#askT{margin:0 0 18px;font-size:16px;line-height:1.45}
+#ask .row{margin:0;flex-wrap:nowrap}
+#ask .row .btn{flex:1 1 0;min-height:50px}
+#ask .btn.dng{background:var(--pbad);color:#fff;border-color:transparent}
+
+/* ---------- layar pendek, lanskap, tablet ---------- */
+@media (max-height:660px) and (orientation:portrait){
+  #iAddr{-webkit-line-clamp:1}
+  #mini{width:60px;height:60px}
+  #info{margin-top:12px;padding-top:11px;padding-bottom:8px}
+  #ctl{padding:8px 24px 10px}
+  #shot{width:72px;height:72px}
+}
+@media (min-width:560px) and (orientation:portrait){#info,#ctl{max-width:560px;justify-self:center}#ctl{width:100%}}
+@media (orientation:landscape) and (min-width:520px){
+  :root{--topH:10px}
+  #app{grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:auto minmax(0,1fr) auto}
+  #view{grid-column:1;grid-row:1/4}
+  #top{grid-column:2;grid-row:1;background:none;padding-bottom:10px;flex-wrap:wrap}
+  #top .chip{white-space:nowrap}
+  #info{grid-column:2;grid-row:2;align-self:center;margin-top:12px}
+  #ctl{grid-column:2;grid-row:3;padding:10px 20px 14px}
+  #toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px);left:calc((100% - var(--side))/2);max-width:min(calc(100vw - var(--side) - 24px),440px)}
+  #ask{place-items:center}
+}
+@media (orientation:landscape) and (min-width:520px) and (max-height:480px){
+  #mini{display:none}
+  #iAddr{-webkit-line-clamp:1}
+  #info{padding-left:14px}
+  #shot{width:72px;height:72px}
+  #ctl{padding:6px 20px 10px}
+  #top{padding-top:8px}
+}
+@media (min-width:700px) and (min-height:560px){.sheet{justify-content:center;padding:24px}.pane{border-radius:22px;max-height:calc(100dvh - 48px)}#ask{place-items:center}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" data-gps="bad">
   <div id="top">
-    <button class="chip bad" id="gps" title="Ketuk untuk memperbarui GPS"><span class="dot"></span><span id="gpsT">Mencari GPS…</span></button>
+    <button class="chip bad" id="gps" title="Ketuk untuk memperbarui GPS" aria-live="polite"><span class="dot"></span><span id="gpsT">Mencari GPS…</span></button>
     <div class="sp"></div>
-    <button class="ib" id="ori" aria-label="Orientasi foto"></button>
-    <button class="ib" id="torch" hidden aria-label="Lampu kilat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
-    <button class="ib" id="setB" aria-label="Pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+    <button class="ib" id="ori" aria-label="Orientasi foto" title="Orientasi foto"></button>
+    <button class="ib" id="torch" hidden aria-label="Lampu kilat" title="Lampu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+    <button class="ib" id="setB" aria-label="Pengaturan" title="Pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   </div>
   <div id="view">
     <video id="v" playsinline muted autoplay></video>
     <div id="guide" hidden><span>area cap</span></div>
     <button id="pend" hidden><span id="pendT"></span></button>
     <div id="flash"></div>
-    <div id="camerr" hidden>
+    <div id="camerr" class="dk" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/><path d="M3 3l18 18"/></svg>
       <div id="camMsg">Kamera belum bisa dibuka.</div>
-      <div><button class="btn" id="retry">Coba lagi</button></div>
-      <div><label class="btn sec" for="nat">Pakai kamera bawaan HP</label></div>
+      <div class="col"><button class="btn" id="retry">Coba lagi</button><label class="btn sec" for="nat">Pakai kamera bawaan HP</label></div>
+      <small>Foto dari kamera bawaan tetap dicap lokasi dan waktu.</small>
     </div>
   </div>
-  <button id="info" aria-label="Ubah judul dan catatan">
+  <button id="info" aria-label="Ubah judul dan catatan cap foto">
+    <span class="tag" aria-hidden="true">Cap foto</span>
     <canvas id="mini" width="144" height="144"></canvas>
     <div class="it">
       <div id="iTitle" class="ph">Judul otomatis (nama tempat)</div>
@@ -137,48 +242,54 @@ button:disabled{opacity:.45;cursor:default}
       <div id="iCoord">Lat –   Long –</div>
       <div id="iTime"></div>
     </div>
+    <span class="tag ed" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Ubah</span>
   </button>
   <div id="ctl">
-    <button id="gal" aria-label="Galeri foto"><b id="galN"></b></button>
+    <button id="gal" aria-label="Galeri foto" title="Galeri foto"><b id="galN"></b></button>
     <button id="shot" aria-label="Ambil foto"><i></i></button>
-    <button class="ib" id="flip" aria-label="Ganti kamera depan/belakang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v2h-2M9.5 16.5v-2h2"/></svg></button>
+    <button class="ib" id="flip" aria-label="Ganti kamera depan/belakang" title="Ganti kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v2h-2M9.5 16.5v-2h2"/></svg></button>
   </div>
 </div>
 <input type="file" id="nat" accept="image/*" capture="environment" hidden>
 
 <div class="sheet" id="set" hidden>
-  <div class="pane">
-    <div class="ph2"><h2>Pengaturan cap</h2><button class="btn sec" data-close>Selesai</button></div>
-    <label class="fld"><span>Judul (baris tebal). Kosongkan untuk nama tempat otomatis.</span><input id="fTitle" maxlength="80" placeholder="mis. Puskesmas Keputih" autocomplete="off"></label>
-    <label class="fld"><span>Catatan / kegiatan (opsional)</span><input id="fNote" maxlength="120" placeholder="mis. Monev Program TB – Hari 1" autocomplete="off"></label>
-    <label class="tg"><div>Peta kecil di foto<small>Ubin OpenStreetMap, perlu internet</small></div><input type="checkbox" id="fMap"></label>
-    <label class="tg"><div>Simpan otomatis ke HP<small>Setiap foto langsung diunduh ke folder Download</small></div><input type="checkbox" id="fAuto"></label>
-    <label class="tg" id="hiRow" hidden><div>Resolusi penuh<small>Lebih tajam, tetapi rana lebih lambat</small></div><input type="checkbox" id="fHi"></label>
-    <div class="row" style="margin-top:12px"><button class="btn" id="inst" hidden>Pasang di layar utama</button></div>
+  <div class="pane" role="dialog" aria-labelledby="setH">
+    <div class="ph2"><h2 id="setH">Pengaturan</h2><button class="btn" data-close>Selesai</button></div>
+    <h3 class="sec2" style="margin-top:6px">Cap foto</h3>
+    <label class="fld"><span>Judul <em>— baris tebal di cap</em></span><input id="fTitle" maxlength="80" placeholder="mis. Puskesmas Keputih" autocomplete="off" enterkeyhint="done"><small>Kosongkan untuk memakai nama tempat otomatis.</small></label>
+    <label class="fld"><span>Catatan / kegiatan <em>— opsional</em></span><input id="fNote" maxlength="120" placeholder="mis. Monev Program TB – Hari 1" autocomplete="off" enterkeyhint="done"><small>Judul dan catatan berlaku hari ini; besok dikosongkan otomatis.</small></label>
+    <div class="grp">
+      <label class="tg"><div>Peta kecil di foto<small>Ubin OpenStreetMap, perlu internet</small></div><input type="checkbox" id="fMap"></label>
+      <label class="tg"><div>Simpan otomatis ke HP<small>Setiap foto langsung diunduh ke folder Download</small></div><input type="checkbox" id="fAuto"></label>
+      <label class="tg" id="hiRow" hidden><div>Resolusi penuh<small>Lebih tajam, tetapi rana lebih lambat</small></div><input type="checkbox" id="fHi"></label>
+    </div>
+    <h3 class="sec2">Aplikasi</h3>
+    <div class="row" style="margin-bottom:0"><button class="btn" id="inst" hidden style="flex:1">Pasang di layar utama</button></div>
     <p class="note" id="iosTip" hidden>Di iPhone: ketuk Bagikan → “Tambahkan ke Layar Utama” agar terbuka seperti aplikasi.</p>
     <p class="note">Di iPhone, simpan foto lewat <b>Bagikan → Simpan Gambar</b> (unduhan otomatis masuk ke app Files).</p>
-    <p class="note">Foto hanya tersimpan di HP Anda. Koordinat dikirim ke OpenStreetMap (Nominatim) untuk mencari alamat dan peta. Waktu memakai jam HP; zona WIB/WITA/WIT mengikuti pengaturan HP. GPS dan waktu juga ditulis di metadata EXIF foto. Peta & alamat © <a href="https://www.openstreetmap.org/copyright" style="color:#ccc">kontributor OpenStreetMap</a>.</p>
+    <p class="note">Foto hanya tersimpan di HP Anda. Koordinat dikirim ke OpenStreetMap (Nominatim) untuk mencari alamat dan peta. Waktu memakai jam HP; zona WIB/WITA/WIT mengikuti pengaturan HP. GPS dan waktu juga ditulis di metadata EXIF foto. Peta &amp; alamat © <a href="https://www.openstreetmap.org/copyright">kontributor OpenStreetMap</a>.</p>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#0b0f14"/><path d="M12 19v-4a3 3 0 0 1 3-3h4M29 12h4a3 3 0 0 1 3 3v4M36 29v4a3 3 0 0 1-3 3h-4M19 36h-4a3 3 0 0 1-3-3v-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="5" fill="#46e39a"/></svg><div><b>Kamera SPJ</b>Tanpa iklan, tanpa akun. Aplikasi mandiri, bukan aplikasi resmi instansi mana pun.</div></div>
   </div>
 </div>
 
 <div class="sheet" id="gsh" hidden>
-  <div class="pane">
-    <div class="ph2"><h2 id="gTitle">Foto</h2><button class="btn sec" data-close>Tutup</button></div>
+  <div class="pane" role="dialog" aria-labelledby="gTitle">
+    <div class="ph2"><h2 id="gTitle">Foto</h2><button class="btn" data-close>Tutup</button></div>
     <div class="row"><button class="btn" id="gSave">Simpan semua</button><button class="btn sec" id="gShare">Bagikan semua</button><button class="btn dng" id="gDel">Hapus semua</button></div>
-    <p class="note" id="dbErr" hidden style="color:#ff8a84;margin:0 0 10px">Penyimpanan aplikasi tidak bisa dibaca saat ini — yang tampil hanya foto sesi ini. Simpan/Bagikan dulu foto yang tampil sebelum menutup aplikasi.</p>
-    <p class="note" id="cpNote" hidden style="color:#ffb020;margin:0 0 10px"></p>
+    <p class="call err" id="dbErr" hidden>Penyimpanan aplikasi tidak bisa dibaca saat ini — yang tampil hanya foto sesi ini. Simpan/Bagikan dulu foto yang tampil sebelum menutup aplikasi.</p>
+    <p class="call" id="cpNote" hidden></p>
     <div id="grid"></div>
-    <div id="empty">Belum ada foto.</div>
+    <div id="empty"><b>Belum ada foto</b>Foto yang Anda ambil akan muncul di sini.</div>
   </div>
 </div>
 
-<div id="vw" hidden>
-  <div class="row" style="justify-content:space-between;align-items:center"><button class="btn sec" id="vwX">Kembali</button><div id="vwName" class="sp" style="text-align:right"></div></div>
+<div id="vw" class="dk" hidden>
+  <div class="vh"><button class="btn sec" id="vwX"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Kembali</button><div id="vwName"></div></div>
   <img id="vwImg" alt="Foto bergeotag">
   <div class="row"><button class="btn" id="vwSave">Simpan</button><button class="btn sec" id="vwShare">Bagikan</button><button class="btn dng" id="vwDel">Hapus</button></div>
 </div>
 
-<div id="ask" hidden><div class="pane"><p id="askT" style="margin:0 0 16px;font-size:16px"></p><div class="row" style="justify-content:flex-end;margin:0"><button class="btn sec" id="askN">Batal</button><button class="btn dng" id="askY">Hapus</button></div></div></div>
+<div id="ask" hidden><div class="pane" role="alertdialog" aria-labelledby="askT"><p id="askT"></p><div class="row"><button class="btn sec" id="askN">Batal</button><button class="btn dng" id="askY">Hapus</button></div></div></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -251,7 +362,7 @@ function ask(text, yes = 'Hapus') {   // satu dialog pada satu waktu; dialog lam
   if (askRes) askRes(false);
   clearTimeout(tt); $('#toast').classList.remove('show');
   return new Promise(res => {
-    $('#askT').textContent = text; $('#askY').textContent = yes; $('#ask').hidden = false;
+    $('#askT').textContent = text; $('#askY').textContent = yes; $('#askY').className = /^Hapus/.test(yes) ? 'btn dng' : 'btn'; $('#ask').hidden = false;
     askRes = v => { askRes = null; $('#ask').hidden = true; res(v); };
     $('#askY').onclick = () => askRes && askRes(true); $('#askN').onclick = () => askRes && askRes(false);
     setTimeout(() => $('#askN').focus(), 30);
@@ -270,7 +381,7 @@ function expireOld(silent) {
 
 /* ---------- GPS ---------- */
 let gpsDenied = false, watchId = null;
-function setGps(cls, text) { const c = $('#gps'); c.className = 'chip ' + cls; $('#gpsT').textContent = text; }
+function setGps(cls, text) { const c = $('#gps'); c.className = 'chip ' + cls; $('#gpsT').textContent = text; $('#app').dataset.gps = cls; }   // cincin rana ikut warna status
 function onFix(p) {
   const c = p.coords, now = Date.now();
   let t = p.timestamp;
@@ -463,11 +574,12 @@ function renderInfo() {
   const n = $('#iNote'); n.textContent = cfg.note; n.hidden = !cfg.note;
   $('#iAddr').textContent = A.addr || (S.pos ? (navigator.onLine ? 'Alamat sedang dicari…' : 'Offline: alamat tidak tersedia') : 'Menunggu lokasi…');
   const p = S.pos;
-  $('#iCoord').textContent = p ? `Lat ${p.lat.toFixed(6)}°  Long ${p.lon.toFixed(6)}°  ±${Math.round(p.acc)} m` : 'Lat –  Long –';
+  $('#iCoord').textContent = p ? `Lat ${p.lat.toFixed(6)}°  Long ${p.lon.toFixed(6)}°  ±${Math.round(p.acc)} m` : 'Lat –  Long –';
   placeGuide();
 }
-setInterval(() => { $('#iTime').textContent = stampTime(new Date()); }, 1000);
-$('#iTime').textContent = stampTime(new Date());
+const cardTime = () => { const d = new Date(), s = stampTime(d); return tz(d).name ? s.replace(/ \(GMT.*$/, '') : s; };   // kartu: tanpa "(GMT+07:00)" bila nama zona ada — cap di foto tetap lengkap
+setInterval(() => { $('#iTime').textContent = cardTime(); }, 1000);
+$('#iTime').textContent = cardTime();
 
 /* ---------- cap pada foto ---------- */
 function fit(g, s, maxW) { if (g.measureText(s).width <= maxW) return s; while (s.length > 1 && g.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; }
@@ -711,7 +823,7 @@ async function readyPos(imported) {
   let waited = false;
   const old = () => !S.pos || Date.now() - S.pos.t > FRESH_MS || Date.now() - S.pos.t < -5000;
   if (old()) {
-    if (gpsDenied) { toast('Izin lokasi ditolak — ketuk chip GPS di kiri atas'); return null; }
+    if (gpsDenied) { toast('Izin lokasi ditolak — ketuk status GPS yang merah'); return null; }
     toast('Memperbarui posisi GPS…', 6000); const t0 = Date.now(), ok = await freshFix(6000); waited = ok && !imported && Date.now() - t0 > 1500;
   }
   if (!S.pos) { toast('GPS belum dapat — tunggu sampai titik hijau/kuning menyala'); return null; }
@@ -903,6 +1015,16 @@ $('#fHi').onchange = e => setCfg('hiRes', e.target.checked);
 
 /* ---------- galeri ---------- */
 let urls = [], cur = null, shown = [];
+// Tampilan tombol galeri saja: ikon kosong, titik kuning "ada foto belum disalin", dan denyut saat foto baru masuk.
+let galPrev = null;
+function galState() {
+  const g = $('#gal'), n = S.photos.length, nc = S.photos.filter(x => !x.out).length;
+  g.classList.toggle('has', n > 0); g.classList.toggle('todo', nc > 0);
+  g.setAttribute('aria-label', n ? `Galeri foto: ${n} foto${nc ? `, ${nc} belum disalin ke HP` : ''}` : 'Galeri foto (kosong)');
+  if (galPrev !== null && n > galPrev) { g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); }
+  galPrev = n;
+}
+new MutationObserver(galState).observe($('#galN'), { childList: true, characterData: true, subtree: true });
 const BATCH = 10;
 function renderGrid() {
   urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
@@ -916,6 +1038,7 @@ function renderGrid() {
   if (S.shareFrom >= n) S.shareFrom = 0;
   $('#gShare').textContent = n > BATCH ? `Bagikan ${S.shareFrom + 1}–${Math.min(n, S.shareFrom + BATCH)} dari ${n}` : 'Bagikan semua';
   $('#gDel').disabled = S.dbErr || !n;
+  galState();
   const grid = $('#grid'); grid.textContent = '';
   for (const ph of shown) {
     const u = URL.createObjectURL(ph.thumb); urls.push(u);
@@ -993,6 +1116,15 @@ window.addEventListener('online', () => { renderInfo(); geocode(); loadMap(); ch
 window.addEventListener('offline', renderInfo);
 
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().then(ok => { S.persist = ok; }).catch(() => {}); } catch (e) {}
+// Alamat lama: beri tahu alamat baru (foto di galeri alamat lama tidak ikut pindah).
+if (/^anakwirayuda-eng\./.test(location.hostname)) {
+  const b = document.createElement('div');
+  b.setAttribute('role', 'status');
+  b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;padding:12px 14px;border-radius:14px;background:#f5f3ee;color:#0b0f14;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+  b.innerHTML = 'Aplikasi pindah ke <a href="https://kameraspj.github.io/" style="color:#0a7a4b">kameraspj.github.io</a>. Salin dulu foto di galeri ini ke HP (galeri → Simpan/Bagikan), lalu pakai alamat baru. <button style="margin-left:6px;padding:4px 10px;border-radius:8px;background:#0b0f14;color:#fff">Oke</button>';
+  b.querySelector('button').onclick = () => b.remove();
+  document.body.append(b);
+}
 expireOld();
 renderInfo(); drawMini(); refreshPhotos(); startGps(); startCam(); checkClock();
 }
