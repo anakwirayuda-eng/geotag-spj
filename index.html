@@ -548,6 +548,11 @@ function mapThumb(size, p) {
   g.save(); g.beginPath(); rrect(g, 0, 0, size, size, rad); g.clip();
   g.imageSmoothingQuality = 'high';
   g.drawImage(S.map.c, px - 128, py - 128, 256, 256, 0, 0, size, size);
+  if (p.acc > 25) {   // lingkar akurasi: seberapa jauh titik sebenarnya bisa meleset
+    const mpp = 156543.03392 * Math.cos(p.lat * Math.PI / 180) / 2 ** Z, r = Math.min(size * .7, p.acc / mpp * size / 256);
+    g.beginPath(); g.arc(size / 2, size / 2, r, 0, 7); g.fillStyle = 'rgba(40,120,255,.16)'; g.fill();
+    g.lineWidth = Math.max(1.5, size / 120); g.strokeStyle = 'rgba(40,120,255,.85)'; g.stroke();
+  }
   pin(g, size / 2, size / 2, size);
   const fs = Math.max(9, Math.round(size / 17)); g.font = `${fs}px ${FONT}`;
   const txt = '© OpenStreetMap', tw = g.measureText(txt).width, ins = rad / 2 + 2;
@@ -604,35 +609,55 @@ function line1(g, text, maxW, size, weight, color) {
 // m = { p, when, title, note, addr, showMap, warn: [teks peringatan] }
 function stamp(g, W, H, m, measureOnly) {
   const u = Math.min(W, H), pad = Math.round(u * .024), ts = Math.round(u * .25);
-  const fT = Math.round(u * .042), fB = Math.round(u * .03), lh = 1.22;
+  const fT = Math.round(u * .042), fB = Math.round(u * .03), fW = Math.round(fB * .84), lh = 1.22;
   const thumb = m.showMap ? (measureOnly ? (mapAt(m.p) ? true : null) : mapThumb(ts, m.p)) : null;
-  const x0 = thumb ? pad * 2 + ts : pad, maxW = W - x0 - pad;
-  const L = [], bf = `${fB}px ${FONT}`;
+  const bar = Math.max(2, Math.round(u / 260)), gap = Math.round(pad * .7);   // garis aksen hijau di kiri blok teks
+  const x0 = (thumb ? pad * 2 + ts : pad), tx = x0 + bar + gap, maxW = W - tx - pad;
+  const wpx = Math.round(fW * .5);   // bantalan kiri-kanan label peringatan
+  const L = [], bf = `${fB}px ${FONT}`;   // [teks, font, ukuran, warna, jenis]
   if (m.title) L.push(line1(g, m.title, maxW, fT, '700 '));
   g.font = `600 ${fB}px ${FONT}`;
-  if (m.note) for (const l of wrap(g, m.note, maxW, 2)) L.push([l, g.font, fB]);
+  if (m.note) for (const l of wrap(g, m.note, maxW, 2)) L.push([l, g.font, fB, '#e9fbf2']);
   g.font = bf;
   const addrTxt = m.addr ? m.addr + (thumb ? '' : ' (© OpenStreetMap)') : 'Alamat belum tersedia (offline / belum diperbarui)';
-  for (const l of wrap(g, addrTxt, maxW, 3)) L.push([l, bf, fB]);
+  for (const l of wrap(g, addrTxt, maxW, 3)) L.push([l, bf, fB, 'rgba(255,255,255,.9)']);
   const p = m.p || { lat: 0, lon: 0, acc: 0 };
   const fa = m.imported ? 0 : (m.when || new Date()) - (p.t || Date.now());
   L.push(line1(g, `Lat ${p.lat.toFixed(6)}°  Long ${p.lon.toFixed(6)}°  ±${Math.round(p.acc)} m${fa >= 5000 && fa <= STALE_MS ? ` · GPS ${ageTxt(fa)} sblm foto` : ''}`, maxW, fB, ''));
-  L.push(line1(g, stampTime(m.when || new Date()), maxW, fB, ''));
-  for (const w of m.warn || []) L.push(line1(g, w, maxW, Math.round(fB * .82), 'italic 600 ', '#ffd84a'));
-  const textH = L.reduce((s, l) => s + l[2] * lh, 0);
+  L.push(line1(g, stampTime(m.when || new Date()), maxW, fB, '700 '));   // waktu ditebalkan: yang pertama dicari pemeriksa
+  for (const w of m.warn || []) { const l = line1(g, '! ' + w, maxW - 2 * wpx, fW, '700 ', '#1d1400'); l[4] = 'warn'; L.push(l); }
+  const rowH = l => l[4] === 'warn' ? l[2] * 1.62 : l[2] * lh;
+  const textH = L.reduce((s, l) => s + rowH(l), 0);
   const panelH = Math.round(Math.max(thumb ? ts : 0, textH) + 2 * pad);
   if (measureOnly) return panelH;
-  const top = H - panelH;
-  g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, top, W, panelH);
+  const top = H - panelH, fade = Math.round(pad * 3);
+  // latar: pudar lembut di atas panel lalu gelap rata di belakang teks (foto tetap terlihat, teks tetap terbaca)
+  const gr = g.createLinearGradient(0, top - fade, 0, top);
+  gr.addColorStop(0, 'rgba(6,10,14,0)'); gr.addColorStop(1, 'rgba(6,10,14,.5)');
+  g.fillStyle = gr; g.fillRect(0, top - fade, W, fade);
+  g.fillStyle = 'rgba(6,10,14,.72)'; g.fillRect(0, top, W, panelH);
   if (thumb) g.drawImage(thumb, pad, top + (panelH - ts) / 2);
   let y = top + (panelH - textH) / 2; const sh = Math.max(1, Math.round(u / 700));
+  g.fillStyle = '#46e39a'; g.fillRect(x0, y, bar, textH);   // aksen hijau sepanjang blok teks
   g.textBaseline = 'top';
-  for (const [t, f, s, col] of L) {
-    g.font = f; const yy = y + (s * lh - s) / 2;
-    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(t, x0 + sh, yy + sh);
-    g.fillStyle = col || '#fff'; g.fillText(t, x0, yy);
-    y += s * lh;
+  for (const l of L) {
+    const [t, f, s, col, kind] = l; g.font = f;
+    if (kind === 'warn') {   // label kuning berlatar, bukan teks miring tipis
+      const h = Math.round(s * 1.36), yy = y + (rowH(l) - h) / 2, w = g.measureText(t).width + 2 * wpx;
+      g.fillStyle = '#ffb020'; g.beginPath(); rrect(g, tx, yy, w, h, Math.round(h * .28)); g.fill();
+      g.fillStyle = col; g.fillText(t, tx + wpx, yy + (h - s) / 2);
+    } else {
+      const yy = y + (s * lh - s) / 2;
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(t, tx + sh, yy + sh);
+      g.fillStyle = col || '#fff'; g.fillText(t, tx, yy);
+    }
+    y += rowH(l);
   }
+  // tanda asal kecil di pojok kanan atas panel
+  const fm = Math.max(9, Math.round(fB * .6)); g.font = `600 ${fm}px ${FONT}`; g.textBaseline = 'top';
+  const mk = 'Kamera SPJ', mw = g.measureText(mk).width, my = top + Math.round(pad * .3), mx = W - pad - mw;
+  g.fillStyle = 'rgba(70,227,154,.75)'; g.beginPath(); g.arc(mx - fm * .55, my + fm * .55, fm * .26, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText(mk, mx, my);
   return panelH;
 }
 // Peringatan yang dicetak di foto bila ada yang meragukan
@@ -678,8 +703,8 @@ function dms(v) { v = Math.abs(v); let d = Math.floor(v), m = Math.floor((v - d)
 function buildExif(p, when, desc, W, H, imported) {
   const t = exifTime(when), off = tz(when).gmt, u = new Date(p.t);   // GPSTimeStamp = waktu fix GPS (UTC)
   const now = new Date(), tn = exifTime(now);
-  const ifd0 = [A(0x010E, desc || ' '), A(0x010F, 'Geotag SPJ'), A(0x0110, 'Kamera web'), SH(0x0112, 1), R(0x011A, [[72, 1]]), R(0x011B, [[72, 1]]), SH(0x0128, 2),
-    A(0x0131, 'Kamera Geotag SPJ'), A(0x0132, imported ? tn : t), SH(0x0213, 1), E(0x8769, 4, 1, [0, 0, 0, 0]), E(0x8825, 4, 1, [0, 0, 0, 0])];
+  const ifd0 = [A(0x010E, desc || ' '), A(0x010F, 'Kamera SPJ'), A(0x0110, 'Kamera web'), SH(0x0112, 1), R(0x011A, [[72, 1]]), R(0x011B, [[72, 1]]), SH(0x0128, 2),
+    A(0x0131, 'Kamera SPJ (kameraspj.github.io)'), A(0x0132, imported ? tn : t), SH(0x0213, 1), E(0x8769, 4, 1, [0, 0, 0, 0]), E(0x8825, 4, 1, [0, 0, 0, 0])];
   const exif = [E(0x9000, 7, 4, [48, 50, 51, 50]), E(0x9101, 7, 4, [1, 2, 3, 0]), E(0xA000, 7, 4, [48, 49, 48, 48]),
     SH(0xA001, 1), E(0xA002, 4, 1, l32(W)), E(0xA003, 4, 1, l32(H)), A(0x9010, imported ? tz(now).gmt : off)];
   // Foto impor: waktu pemotretan tidak diketahui pasti → DateTimeOriginal tidak ditulis
