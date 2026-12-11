@@ -20,6 +20,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(SCOPE) || req.headers.has('range')) return;
+  if (/^\/pindai(\/|$)/.test(u.pathname)) return;   // aplikasi saudara (Pindai SPJ) punya service worker sendiri
   const nav = req.mode === 'navigate';
   const rel = u.pathname.slice(SCOPE.length);
   const isDoc = nav && (rel === '' || rel === 'index.html');
